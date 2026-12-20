@@ -23,11 +23,13 @@ This software works with these products, even though the menu is hidden. Thus, a
 Fritz!OS remembers if a custom certificate has been uploaded and disables the (re-)generation of self-signed certificates if one is present. Fritz!OS supports password protected .pem files, but this tool supports only unprotected pem files at the moment. Both certificate and private key must be in the same file, encoded in standard PEM format with header-guards (=== BEGIN ... === etc).
 
 # Usage
-`java -jar <jarfile> <filepath> <domain> [username] <password>`
+`java -jar <jarfile> [--insecure] <filepath> <domain> [username] <password>`
 
 `<filepath>` is the name and path to a .pem file, which contains public & private key (full certificate with private key). Path can be relative.
 
-`<domain>` can be a hostname or an IP address, pointing to an AVM product. It's also possible to specify an entire URL like http://fritz.repeater/. HTTPS will only work if a valid certificate is used (non-default).
+`<domain>` can be a hostname or an IP address, pointing to an AVM product. It's also possible to specify an entire URL like http://fritz.repeater/. HTTPS requires a valid certificate by default. Use `--insecure` to disable certificate and hostname validation for HTTPS URLs when bootstrapping a device; this makes the connection vulnerable to man-in-the-middle attacks.
+
+`--insecure` is optional and can appear anywhere among the command-line arguments.
 
 `[username]` is optional, the default configuration only uses a password.
 

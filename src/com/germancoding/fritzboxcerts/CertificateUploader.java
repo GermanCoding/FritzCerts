@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UnsupportedEncodingException;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
 
 import javax.xml.parsers.ParserConfigurationException;
 
@@ -22,7 +23,11 @@ public class CertificateUploader {
 	private String sid;
 
 	public void login(String domain, String username, String password) throws ParserConfigurationException, URISyntaxException {
-		controller = new FritzBoxController(domain, username, password);
+		login(domain, username, password, false);
+	}
+
+	public void login(String domain, String username, String password, boolean insecure) throws ParserConfigurationException, URISyntaxException {
+		controller = new FritzBoxController(domain, username, password, insecure);
 		sid = controller.getSID();
 		if (sid != null && !sid.trim().isEmpty() && !sid.equalsIgnoreCase("0000000000000000")) {
 			System.out.println("Login succesfull.");
@@ -60,26 +65,36 @@ public class CertificateUploader {
 	}
 
 	public static void main(String[] args) throws ParserConfigurationException, URISyntaxException, UnsupportedEncodingException, UnsupportedOperationException, IOException {
-		if (args.length < 3) {
-			System.out.println("Usage: program name <filepath> <domain> [username] <password>");
+		ArrayList<String> positionalArgs = new ArrayList<String>();
+		boolean insecure = false;
+		for (String arg : args) {
+			if (arg.equals("--insecure")) {
+				insecure = true;
+			} else {
+				positionalArgs.add(arg);
+			}
+		}
+
+		if (positionalArgs.size() < 3 || positionalArgs.size() > 4) {
+			System.out.println("Usage: program name [--insecure] <filepath> <domain> [username] <password>");
 			return;
 		}
 
-		String filepath = args[0];
-		String domain = args[1];
+		String filepath = positionalArgs.get(0);
+		String domain = positionalArgs.get(1);
 		String password;
 		String username;
 
-		if (args.length > 3) {
-			username = args[2];
-			password = args[3];
+		if (positionalArgs.size() > 3) {
+			username = positionalArgs.get(2);
+			password = positionalArgs.get(3);
 		} else {
-			password = args[2];
+			password = positionalArgs.get(2);
 			username = null;
 		}
 
 		CertificateUploader upload = new CertificateUploader();
-		upload.login(domain, username, password);
+		upload.login(domain, username, password, insecure);
 		upload.uploadCertificateFile(filepath);
 	}
 }
