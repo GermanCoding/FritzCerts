@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.Charset;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -19,9 +20,11 @@ import org.apache.http.client.methods.CloseableHttpResponse;
 import org.apache.http.client.methods.HttpGet;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.client.utils.URIBuilder;
+import org.apache.http.conn.ssl.NoopHostnameVerifier;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.message.BasicNameValuePair;
+import org.apache.http.ssl.SSLContexts;
 import org.w3c.dom.Document;
 
 public class FritzBoxController {
@@ -38,9 +41,13 @@ public class FritzBoxController {
 	private String sid; // TODO: Periodic checks if SID still valid
 
 	public FritzBoxController(String domain, String username, String password) throws ParserConfigurationException, URISyntaxException {
+		this(domain, username, password, false);
+	}
+
+	public FritzBoxController(String domain, String username, String password, boolean insecure) throws ParserConfigurationException, URISyntaxException {
 		DocumentBuilderFactory documentBuilderFactory = DocumentBuilderFactory.newInstance();
 		builder = documentBuilderFactory.newDocumentBuilder();
-		client = HttpClients.createDefault();
+		client = createHttpClient(insecure);
 		charset = Charset.forName("UTF-16LE");
 		scheme = "http://";
 
@@ -60,6 +67,21 @@ public class FritzBoxController {
 		this.sid = getNewSessionID();
 		if (this.sid.equalsIgnoreCase("0000000000000000")) {
 			System.out.println("Login failed. Username/password may be incorrect.");
+		}
+	}
+
+	private CloseableHttpClient createHttpClient(boolean insecure) {
+		if (!insecure) {
+			return HttpClients.createDefault();
+		}
+
+		try {
+			return HttpClients.custom()
+					.setSSLContext(SSLContexts.custom().loadTrustMaterial(null, (certificateChain, authType) -> true).build())
+					.setSSLHostnameVerifier(NoopHostnameVerifier.INSTANCE)
+					.build();
+		} catch (GeneralSecurityException e) {
+			throw new IllegalStateException("Unable to configure insecure HTTPS client", e);
 		}
 	}
 
